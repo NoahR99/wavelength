@@ -1,0 +1,1614 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Wavelength -- describe how you feel, receive a playlist tuned to it.">
+    <meta property="og:title" content="Wavelength">
+    <title>WAVELENGTH // Mood to Sound</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Press+Start+2P&family=Space+Grotesk:wght@500;600;700&family=VT323&display=swap" rel="stylesheet">
+
+    <script src="https://unpkg.com/@phosphor-icons/web@2.1.1"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        night: '#05060D',
+                        surface: '#0E1020',
+                        surfaceHi: '#161A30',
+                        line: '#1E2240',
+                        ink: '#FFFFFF',
+                        inkSoft: '#AAB0C8',
+                        inkMuted: '#6A7190',
+                        flash: '#FFD700',
+                        flashDim: '#B89600',
+                        signal: '#00E5FF',
+                        signalDim: '#00838F',
+                        alert: '#FF2C4B',
+                        good: '#30D158',
+                        screen: '#000000',
+                    },
+                    fontFamily: {
+                        arcade: ['"Press Start 2P"', 'monospace'],
+                        display: ['"Space Grotesk"', 'sans-serif'],
+                        body: ['Inter', 'sans-serif'],
+                        mono: ['VT323', 'monospace'],
+                    },
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #05060D;
+            color: #FFFFFF;
+            font-family: 'Space Grotesk', 'Inter', sans-serif;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* Slow-scrolling starfield, the way Galaga held you with stars before the wave. */
+        .starfield {
+            position: fixed;
+            top: -100px;
+            left: 0;
+            right: 0;
+            bottom: -100px;
+            background-image:
+                radial-gradient(1px 1px at 20% 25%, #FFFFFF, transparent),
+                radial-gradient(1px 1px at 40% 70%, #FFFFFF, transparent),
+                radial-gradient(2px 2px at 60% 15%, #FFFFFF, transparent),
+                radial-gradient(1px 1px at 80% 50%, #FFFFFF, transparent),
+                radial-gradient(1px 1px at 15% 85%, #FFFFFF, transparent),
+                radial-gradient(2px 2px at 75% 90%, #FFFFFF, transparent),
+                radial-gradient(1px 1px at 50% 10%, #FFFFFF, transparent),
+                radial-gradient(1px 1px at 90% 40%, #FFFFFF, transparent),
+                radial-gradient(1px 1px at 10% 60%, #FFFFFF, transparent),
+                radial-gradient(2px 2px at 35% 45%, #FFFFFF, transparent),
+                radial-gradient(1px 1px at 65% 80%, #00E5FF, transparent),
+                radial-gradient(1px 1px at 85% 20%, #FFD700, transparent);
+            background-size: 500px 500px;
+            background-repeat: repeat;
+            opacity: 0.55;
+            pointer-events: none;
+            z-index: 0;
+            animation: starscroll 60s linear infinite;
+        }
+        .starfield-slow {
+            position: fixed;
+            top: -100px;
+            left: 0;
+            right: 0;
+            bottom: -100px;
+            background-image:
+                radial-gradient(1px 1px at 30% 10%, #FFFFFF, transparent),
+                radial-gradient(2px 2px at 70% 50%, #FFFFFF, transparent),
+                radial-gradient(1px 1px at 20% 80%, #FFFFFF, transparent),
+                radial-gradient(1px 1px at 90% 90%, #FFFFFF, transparent),
+                radial-gradient(2px 2px at 55% 35%, #FFFFFF, transparent),
+                radial-gradient(1px 1px at 45% 65%, #FFFFFF, transparent);
+            background-size: 800px 800px;
+            background-repeat: repeat;
+            opacity: 0.35;
+            pointer-events: none;
+            z-index: 0;
+            animation: starscroll 120s linear infinite;
+        }
+        @keyframes starscroll {
+            from { transform: translateY(0); }
+            to   { transform: translateY(500px); }
+        }
+
+        /* A sharp-edged surface panel */
+        .panel {
+            background: #0E1020;
+            border: 2px solid #1E2240;
+        }
+
+        /* Primary arcade button: yellow fill, hard red drop-shadow for pop */
+        .btn-arcade {
+            background: #FFD700;
+            color: #000000;
+            border: 2px solid #FFD700;
+            box-shadow: 5px 5px 0 #FF2C4B;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.12em;
+            transition: transform 0.08s ease, box-shadow 0.08s ease, background 0.15s ease;
+        }
+        .btn-arcade:hover {
+            background: #FFFFFF;
+            border-color: #FFFFFF;
+        }
+        .btn-arcade:active {
+            transform: translate(3px, 3px);
+            box-shadow: 2px 2px 0 #FF2C4B;
+        }
+        .btn-arcade:disabled {
+            background: #3A3000;
+            color: #6A7190;
+            border-color: #3A3000;
+            cursor: not-allowed;
+            box-shadow: 2px 2px 0 #5A0E1B;
+            transform: translate(3px, 3px);
+        }
+
+        /* Secondary outline button */
+        .btn-outline-arcade {
+            background: transparent;
+            color: #00E5FF;
+            border: 2px solid #00E5FF;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.12em;
+            transition: all 0.15s ease;
+        }
+        .btn-outline-arcade:hover {
+            background: #00E5FF;
+            color: #05060D;
+            box-shadow: 4px 4px 0 #FFD700;
+        }
+
+        /* Sharp-edged input */
+        .input-sharp {
+            background: #000000;
+            border: 2px solid #FFD700;
+            color: #FFFFFF;
+            font-family: 'Space Grotesk', sans-serif;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease;
+        }
+        .input-sharp::placeholder { color: #5A6080; }
+        .input-sharp:focus {
+            outline: none;
+            border-color: #FFFFFF;
+            box-shadow: 0 0 0 3px rgba(255, 215, 0, 0.25);
+        }
+
+        /* Dial-style dropdowns */
+        .select-dial {
+            background: #000000;
+            border: 2px solid #00E5FF;
+            color: #FFFFFF;
+            font-family: 'Space Grotesk', sans-serif;
+            font-weight: 500;
+            transition: border-color 0.15s ease;
+        }
+        .select-dial:focus { outline: none; border-color: #FFD700; }
+        .select-dial option { background: #000000; color: #FFFFFF; }
+
+        /* The CRT screen that holds the spectrum analyzer */
+        .screen {
+            background: #000000;
+            border: 2px solid #00E5FF;
+            position: relative;
+            overflow: hidden;
+            box-shadow:
+                inset 0 0 30px rgba(0, 229, 255, 0.12),
+                0 0 0 4px #05060D,
+                0 0 0 6px #00E5FF,
+                8px 8px 0 #FF2C4B;
+        }
+        .screen::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            background: repeating-linear-gradient(
+                to bottom,
+                rgba(0, 0, 0, 0) 0px,
+                rgba(0, 0, 0, 0) 2px,
+                rgba(0, 229, 255, 0.05) 3px
+            );
+        }
+
+        /* Small arcade-marquee label, used for tiny bezel text */
+        .bezel-label {
+            font-family: 'VT323', monospace;
+            font-size: 14px;
+            letter-spacing: 0.15em;
+            color: #FFD700;
+            text-transform: uppercase;
+        }
+
+        /* Playlist cards -- dark panels with sharp cyan borders and hard red shadow */
+        .wl-card {
+            background: #0E1020;
+            border: 2px solid #00E5FF;
+            box-shadow: 6px 6px 0 #FF2C4B;
+            transition: transform 0.15s ease, box-shadow 0.15s ease;
+            position: relative;
+        }
+        .wl-card:hover {
+            transform: translate(-2px, -2px);
+            box-shadow: 9px 9px 0 #FF2C4B;
+            border-color: #FFD700;
+        }
+
+        /* Pulsing LED dot */
+        .led {
+            width: 10px; height: 10px; border-radius: 50%;
+            background: #FF2C4B;
+            box-shadow: 0 0 10px rgba(255, 44, 75, 0.9);
+            animation: led-pulse 1.3s ease-in-out infinite;
+        }
+        @keyframes led-pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50%      { opacity: 0.35; transform: scale(0.85); }
+        }
+
+        /* Hairline divider in line-grey */
+        .hairline { height: 1px; background: #1E2240; }
+
+        /* Per-track row + play button */
+        .track-row {
+            transition: background 0.15s ease, border-color 0.15s ease;
+        }
+        .track-row.track-playing {
+            background: rgba(255, 215, 0, 0.08);
+            border-color: #FFD700;
+        }
+        .track-row.track-playing .track-artist,
+        .track-row.track-playing .track-title { color: #FFD700; }
+
+        .track-play-btn {
+            width: 26px;
+            height: 26px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            background: transparent;
+            border: 1px solid #00E5FF;
+            color: #00E5FF;
+            font-size: 11px;
+            cursor: pointer;
+            transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+        }
+        .track-play-btn:hover {
+            background: #00E5FF;
+            color: #000000;
+        }
+        .track-play-btn.btn-playing {
+            background: #FFD700;
+            color: #000000;
+            border-color: #FFD700;
+        }
+        .track-play-btn.btn-loading {
+            border-color: #FFD700;
+            color: #FFD700;
+        }
+
+        /* Loading spinner for the play button icon */
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* Toast panel */
+        .toast {
+            background: #0E1020;
+            border: 2px solid #FFD700;
+            color: #FFFFFF;
+            box-shadow: 4px 4px 0 #FF2C4B;
+        }
+
+        /* Custom Scrollbar -- dark with cyan thumb */
+        ::-webkit-scrollbar { width: 12px; }
+        ::-webkit-scrollbar-track { background: #05060D; border-left: 1px solid #1E2240; }
+        ::-webkit-scrollbar-thumb { background: #00E5FF; border: 2px solid #05060D; }
+        ::-webkit-scrollbar-thumb:hover { background: #FFD700; }
+
+        /* Selection color */
+        ::selection { background: #FFD700; color: #000000; }
+    </style>
+</head>
+<body class="relative min-h-screen flex flex-col">
+
+
+    <div class="starfield-slow"></div>
+    <div class="starfield"></div>
+
+
+    <header class="sticky top-0 w-full z-50 bg-night/95 backdrop-blur-sm border-b-2 border-signal">
+        <div class="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <i class="ph-bold ph-waveform text-2xl text-flash"></i>
+                <span class="font-arcade text-xs sm:text-sm text-flash" style="letter-spacing: 0.05em;">WAVELENGTH</span>
+            </div>
+            <div class="flex items-center gap-3">
+                <span class="led"></span>
+                <span class="bezel-label" style="color: #00E5FF;">READY</span>
+            </div>
+        </div>
+    </header>
+
+    <main class="flex-1 relative z-10 flex flex-col">
+
+
+        <section class="px-4 md:px-6 py-12 md:py-16">
+            <div class="w-full max-w-4xl mx-auto text-center">
+
+                <div class="mb-10 space-y-3">
+                    <p class="bezel-label" style="color: #00E5FF;">&gt;&gt; SELECT MOOD &lt;&lt;</p>
+                    <h1 class="font-display font-bold text-4xl sm:text-5xl lg:text-6xl tracking-tight text-ink uppercase">
+                        What's your mood?
+                    </h1>
+                    <p class="font-body text-base text-inkSoft">Type how you feel. We'll tune in a playlist that matches.</p>
+                </div>
+
+                <!-- The spectrum analyzer: centerpiece of the site -->
+                <div class="relative mb-12 mx-auto" style="max-width: 720px;">
+                    <div class="flex items-center justify-between mb-3 px-1">
+                        <span class="bezel-label">SPECTRUM // LIVE</span>
+                        <span class="bezel-label" style="color: #00E5FF;">CH 01</span>
+                    </div>
+                    <div class="screen p-3" style="height: 180px;">
+                        <canvas id="wave-canvas" class="w-full h-full block"></canvas>
+                    </div>
+                    <div class="flex items-center justify-between mt-3 px-1">
+                        <span class="bezel-label" style="color: #30D158;">LOW</span>
+                        <span class="bezel-label">MID</span>
+                        <span class="bezel-label" style="color: #FF2C4B;">PEAK</span>
+                    </div>
+                </div>
+
+                <form id="aura-form" class="flex flex-col items-center gap-6" onsubmit="event.preventDefault();">
+                    <label class="w-full" style="max-width: 720px;">
+                        <span class="block bezel-label text-left mb-2" style="color: #00E5FF;">&gt; INPUT</span>
+                        <input
+                            id="mood-input"
+                            type="text"
+                            placeholder="HAPPY / LONELY / ON TOP OF THE WORLD..."
+                            class="input-sharp w-full px-5 py-4 text-base md:text-lg font-body font-medium text-center"
+                        >
+                    </label>
+                    <button id="submit-btn" type="submit" class="btn-arcade text-sm px-10 py-3">
+                        <span id="submit-btn-text">INITIALIZE</span>
+                    </button>
+                </form>
+            </div>
+        </section>
+
+
+        <section id="definition-panel" class="hidden px-4 md:px-6 pb-8">
+            <div class="panel relative max-w-3xl mx-auto p-6">
+                <p class="bezel-label mb-1" style="color: #00E5FF;">&gt; YOUR WORD</p>
+                <p id="def-word" class="font-display text-2xl font-bold text-ink mb-4 uppercase"></p>
+                <p class="bezel-label mb-1" style="color: #00E5FF;">&gt; MEANING</p>
+                <div id="def-text" class="font-body text-base text-inkSoft leading-relaxed space-y-1"></div>
+            </div>
+        </section>
+
+
+        <section class="flex-1 px-4 md:px-6 py-10">
+            <div class="max-w-7xl mx-auto">
+
+
+                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-10 gap-4 pb-4 border-b-2 border-line">
+                    <h2 class="flex items-center gap-3 text-ink font-display text-lg font-bold uppercase tracking-wider">
+                        <i class="ph-fill ph-cassette-tape text-flash text-2xl"></i>
+                        <span>Recent Playlists</span>
+                    </h2>
+                    <div class="flex gap-3 font-body text-sm">
+                        <select id="mood-filter" class="select-dial px-3 py-2 cursor-pointer">
+                            <option value="all">All moods</option>
+                            <option value="melancholy">Melancholy</option>
+                            <option value="euphoria">Euphoria</option>
+                            <option value="isolation">Isolation</option>
+                            <option value="energy">Energy</option>
+                            <option value="nostalgia">Nostalgia</option>
+                            <option value="ethereal">Ethereal</option>
+                        </select>
+                        <select id="sort-select" class="select-dial px-3 py-2 cursor-pointer">
+                            <option value="newest">Newest first</option>
+                            <option value="resonance">Alphabetical</option>
+                        </select>
+                    </div>
+                </div>
+
+
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 md:gap-10 aura-grid" id="aura-grid">
+                </div>
+
+
+                <div id="load-more-wrap" class="mt-16 flex justify-center">
+                    <button id="load-more-btn" class="btn-outline-arcade text-sm px-8 py-3">
+                        Load more
+                    </button>
+                </div>
+
+            </div>
+        </section>
+    </main>
+
+    <footer class="relative z-10 mt-auto py-6 border-t-2 border-line bg-night/90">
+        <div class="max-w-7xl mx-auto px-6 flex items-center justify-between text-ink">
+            <p class="font-arcade text-[10px] text-flash" style="letter-spacing: 0.05em;">WAVELENGTH</p>
+            <p class="bezel-label" style="color: #AAB0C8;">MOOD / PLAYLIST / v1.0</p>
+        </div>
+    </footer>
+
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+    <script>
+        gsap.registerPlugin(ScrollTrigger);
+
+        // Gentle entrance -- just a slide, no opacity, so elements are always visible
+        gsap.from("h1", { y: 20, duration: 0.8, delay: 0.1, ease: "power3.out", clearProps: "all" });
+        gsap.from("form", { y: 20, duration: 0.8, delay: 0.3, ease: "power3.out", clearProps: "all" });
+
+        // =============================================
+        // PREVIEW PLAYBACK STATE
+        // =============================================
+        // Per-track preview player. Each track has its own play button and
+        // plays independently for ~5 seconds. No queue, no advance logic,
+        // no race conditions -- click to start, click again to stop.
+        var PREVIEW = {
+            audio: null,         // PRIMARY audio element (no crossOrigin)
+                                 // -- always plays sound for every track
+            audioAnalysis: null, // SECONDARY audio element (crossOrigin set)
+                                 // -- routed through Web Audio for FFT
+                                 // -- emits silence (gain=0) so user only hears primary
+            audioCtx: null,      // shared Web Audio context
+            analyser: null,      // AnalyserNode reading the analysis audio
+            freqData: null,      // Uint8Array of frequency bins
+            activeBtn: null,     // currently-playing track button
+            activeRow: null,     // currently-playing track row (for highlight)
+            cache: {},           // artist|title -> previewUrl (or null)
+            timer: null,         // 5s auto-stop timer
+            playing: false,      // true while audio is actively playing
+            SNIPPET_MS: 5000     // 5 second snippets
+        };
+
+        // =============================================
+        // SPECTRUM ANALYZER -- the centerpiece
+        // =============================================
+        // Draws a VU-meter-style bank of bouncing bars that rise from green
+        // through amber to red at peaks, the way analog hi-fi gear used to.
+        // Purely decorative, always running, no audio input required.
+        (function initSpectrumAnalyzer() {
+            var canvas = document.getElementById('wave-canvas');
+            if (!canvas) return;
+            var ctx = canvas.getContext('2d');
+
+            var NUM_BARS = 48;
+            var BAR_GAP = 3;
+            var dpr = window.devicePixelRatio || 1;
+
+            function resize() {
+                var rect = canvas.getBoundingClientRect();
+                canvas.width  = Math.floor(rect.width * dpr);
+                canvas.height = Math.floor(rect.height * dpr);
+            }
+            resize();
+            window.addEventListener('resize', resize);
+
+            // Each bar has its own phase so the pattern never quite repeats
+            var phases = [];
+            for (var i = 0; i < NUM_BARS; i++) phases.push(Math.random() * Math.PI * 2);
+
+            var t = 0;
+
+            function draw() {
+                var w = canvas.width;
+                var h = canvas.height;
+                ctx.clearRect(0, 0, w, h);
+
+                var gap = BAR_GAP * dpr;
+                var barWidth = (w - (NUM_BARS + 1) * gap) / NUM_BARS;
+                var fullH = h * 0.92;
+                var baseY = h - (h - fullH) / 2;
+
+                // VU-style color segment thresholds
+                var greenCap  = fullH * 0.60;
+                var amberCap  = fullH * 0.85;
+
+                // Decide which source drives the bars this frame:
+                //   usingFFT  -- real frequency data from the audio element
+                //   playing   -- audio is playing but FFT returned all zeros (CORS)
+                //   idle      -- ambient layered-sine animation
+                var usingFFT = false;
+                if (PREVIEW.playing && PREVIEW.analyser && PREVIEW.freqData) {
+                    PREVIEW.analyser.getByteFrequencyData(PREVIEW.freqData);
+                    // Detect CORS-tainted / silent streams (all zeros)
+                    for (var k = 0; k < PREVIEW.freqData.length; k++) {
+                        if (PREVIEW.freqData[k] > 0) { usingFFT = true; break; }
+                    }
+                }
+
+                // Pre-compute a shared "beat envelope" for the playing-without-FFT
+                // fallback. All bars share this so they pulse together instead
+                // of looking like static.
+                var beatEnv = 0;
+                if (PREVIEW.playing && !usingFFT) {
+                    var pulse = Math.sin(t * 1.6);
+                    beatEnv = pulse > 0 ? pulse * pulse : 0;  // sharp half-wave pulse
+                }
+
+                for (var i = 0; i < NUM_BARS; i++) {
+                    var ph = phases[i];
+                    var level;
+
+                    if (usingFFT) {
+                        // Log-ish frequency bin mapping so bass sits on the left
+                        // and treble on the right. Gives a satisfying spread.
+                        var binIdx = Math.floor(Math.pow(i / NUM_BARS, 1.7) * PREVIEW.freqData.length);
+                        if (binIdx >= PREVIEW.freqData.length) binIdx = PREVIEW.freqData.length - 1;
+                        level = PREVIEW.freqData[binIdx] / 255;
+                        // Gamma-boost so the display feels energetic
+                        level = Math.pow(level, 0.75);
+                    } else if (PREVIEW.playing) {
+                        // Audio playing but FFT blocked (CORS-tainted track):
+                        // Calm rhythmic pulse, NOT chaotic. All bars share a
+                        // common beat envelope, with a bass-heavy emphasis on
+                        // the left side. Tiny per-bar wobble for variation.
+                        var pos = i / NUM_BARS;
+                        var bassEmph = 1.0 - pos * 0.55;
+                        var wobble = 0.05 * Math.sin(t * 1.4 + ph);
+                        level = 0.22 + beatEnv * 0.42 * bassEmph + wobble;
+                    } else {
+                        // Idle: gentle ambient pattern
+                        level = 0.32 +
+                            0.22 * Math.sin(t * 1.3 + ph) +
+                            0.14 * Math.sin(t * 2.4 + ph * 1.7 + 1.1) +
+                            0.10 * Math.sin(t * 3.7 + ph * 0.6 + 0.5);
+                    }
+
+                    if (level < 0.04) level = 0.04;
+                    if (level > 1.00) level = 1.00;
+
+                    var barH = level * fullH;
+                    var x = gap + i * (barWidth + gap);
+
+                    // Segment 1: green low-level (0 .. greenCap)
+                    var g = Math.min(barH, greenCap);
+                    ctx.fillStyle = '#30D158';
+                    ctx.fillRect(x, baseY - g, barWidth, g);
+
+                    // Segment 2: yellow mid (greenCap .. amberCap)
+                    if (barH > greenCap) {
+                        var a = Math.min(barH, amberCap) - greenCap;
+                        ctx.fillStyle = '#FFD700';
+                        ctx.fillRect(x, baseY - greenCap - a, barWidth, a);
+                    }
+
+                    // Segment 3: red peak zone (amberCap .. fullH)
+                    if (barH > amberCap) {
+                        var r = barH - amberCap;
+                        ctx.fillStyle = '#FF2C4B';
+                        ctx.fillRect(x, baseY - amberCap - r, barWidth, r);
+                    }
+
+                    // Peak dot: a 2px glowing indicator sitting just above the bar
+                    ctx.fillStyle = 'rgba(255, 255, 255, 0.95)';
+                    ctx.fillRect(x, baseY - barH - 2 * dpr, barWidth, 2 * dpr);
+                }
+
+                // Baseline rail: a thin cyan grid line across the bottom
+                ctx.fillStyle = 'rgba(0, 229, 255, 0.35)';
+                ctx.fillRect(0, baseY - 1, w, 1);
+
+                // Constant clock rate. When real FFT drives the bars, t is
+                // unused. When the fallback runs, the rhythmic pattern uses
+                // its own slow frequencies so the bars don't look frantic.
+                t += 0.055;
+                requestAnimationFrame(draw);
+            }
+
+            draw();
+        })();
+
+        // =============================================
+        // MOOD DATA
+        // =============================================
+        // Each playlist has a rich description written in natural language. The
+        // description contains the emotional vocabulary the playlist is "about" --
+        // the same kind of words that dictionary definitions use for related
+        // feelings. Matching is pure text overlap between the user's input + its
+        // dictionary definition and this description. No separate keyword lists.
+        const MOOD_DATA = [
+            {
+                id: "ID_84.992.A",
+                name: "RAIN_HOUR",
+                description: "Wet pavement under streetlights, a city that will not sleep. For moody, gloomy, brooding nights. Restlessness, heaviness, dark thoughts, urban melancholy, the hour when troubles keep you walking.",
+                icon: "ph-fill ph-vinyl-record animate-[spin_4s_linear_infinite]",
+                tracks: [
+                    { artist: "Kavinsky", title: "Nightcall" },
+                    { artist: "The Midnight", title: "Vampires" },
+                    { artist: "Gunship", title: "Tech Noir" },
+                    { artist: "Perturbator", title: "Humans Are Such Easy Prey" }
+                ],
+                category: "melancholy"
+            },
+            {
+                id: "ID_22.104.B",
+                name: "COLD_WATER",
+                description: "Slow-dissolving pastels and a quiet ache. For sadness, sorrow, grief, heartbreak, tears, mourning, loss, depression, unhappy days, a broken heart, hurt that you cannot quite name.",
+                icon: "ph-fill ph-cassette-tape",
+                tracks: [
+                    { artist: "Blank Banshee", title: "Teen Pregnancy" },
+                    { artist: "2814", title: "Recovery" },
+                    { artist: "Vaperror", title: "Aqua Lung" },
+                    { artist: "Nmesh", title: "Nu Wav Hallucinations" }
+                ],
+                category: "melancholy"
+            },
+            {
+                id: "ID_55.771.C",
+                name: "COAST_ROAD",
+                description: "Palm shadows and gasoline, windows down, summer in the rearview. For warm contentment, easy happiness, sunshine memories, cruising, vacation, carefree Sunday afternoons, a relaxed mellow mood with nowhere in particular to be.",
+                icon: "ph-fill ph-sun-horizon",
+                tracks: [
+                    { artist: "FM-84", title: "Running In The Night" },
+                    { artist: "Timecop1983", title: "On The Run" },
+                    { artist: "Miami Nights 1984", title: "Ocean Drive" },
+                    { artist: "Lazerhawk", title: "Overdrive" }
+                ],
+                category: "nostalgia"
+            },
+            {
+                id: "ID_11.003.D",
+                name: "DEEP_END",
+                description: "Wide quiet and a long exhale. For calm, peace, stillness, tranquility, rest, sleep, tiredness, relaxation, meditation, serenity, a gentle soothing float away from the world.",
+                icon: "ph-fill ph-moon-stars",
+                tracks: [
+                    { artist: "Tangerine Dream", title: "Love On A Real Train" },
+                    { artist: "Vangelis", title: "Blade Runner Blues" },
+                    { artist: "John Carpenter", title: "Night" },
+                    { artist: "Brian Eno", title: "An Ending (Ascent)" }
+                ],
+                category: "ethereal"
+            },
+            {
+                id: "ID_77.401.E",
+                name: "FULL_VOLUME",
+                description: "Pure momentum, every light green. For happiness, joy, excitement, euphoria, love, celebration, feeling alive and unstoppable, elation, triumph, pride, confidence, a great day at full volume.",
+                icon: "ph-fill ph-lightning",
+                tracks: [
+                    { artist: "Daft Punk", title: "Digital Love" },
+                    { artist: "Justice", title: "Genesis" },
+                    { artist: "SebastiAn", title: "Tetra" },
+                    { artist: "Boys Noize", title: "Overthinking" }
+                ],
+                category: "euphoria"
+            },
+            {
+                id: "ID_03.666.F",
+                name: "EMPTY_ROOM",
+                description: "A single lamp and no one calling. For loneliness, isolation, solitude, being alone, withdrawn, detached, disconnected, hollow, abandoned, the quiet hours spent turned inward.",
+                icon: "ph-fill ph-lock-key",
+                tracks: [
+                    { artist: "Andy Stott", title: "Numb" },
+                    { artist: "Burial", title: "Archangel" },
+                    { artist: "Actress", title: "Ascending" },
+                    { artist: "Demdike Stare", title: "Testpressing 4" }
+                ],
+                category: "isolation"
+            },
+            {
+                id: "ID_99.120.G",
+                name: "REDLINE",
+                description: "Clenched jaw, foot down, tunnel vision. For anger, rage, frustration, fury, being mad, aggressive energy, adrenaline, power, intensity, focus, motivation, a workout, a fight, determination that needs somewhere to go.",
+                icon: "ph-fill ph-rocket-launch",
+                tracks: [
+                    { artist: "Power Glove", title: "Night Running" },
+                    { artist: "Carpenter Brut", title: "Turbo Killer" },
+                    { artist: "Perturbator", title: "Neo Tokyo Is About To Explode" },
+                    { artist: "Dan Terminus", title: "The Wrath Of Code" }
+                ],
+                category: "energy"
+            },
+            {
+                id: "ID_44.808.H",
+                name: "OLD_TAPE",
+                description: "Polaroids in a drawer, a half-remembered summer. For nostalgia, memory, longing, missing, remembering, bittersweet feelings, the past, childhood, wistful sentimental looking backwards.",
+                icon: "ph-fill ph-radio",
+                tracks: [
+                    { artist: "The Midnight", title: "Endless Summer" },
+                    { artist: "FM-84", title: "Atlas" },
+                    { artist: "Timecop1983", title: "Lovers" },
+                    { artist: "Gunship", title: "When You Grow Up Your Heart Dies" }
+                ],
+                category: "nostalgia"
+            },
+            {
+                id: "ID_60.010.I",
+                name: "SLOW_FADE",
+                description: "Everything at a distance, slightly out of focus. For dreamy drifting, daze, haze, fog, feeling spaced out, detached, bored, numb, weightless, zoned out, the loose trance of a long afternoon.",
+                icon: "ph-fill ph-ghost",
+                tracks: [
+                    { artist: "Grouper", title: "Alien Observer" },
+                    { artist: "William Basinski", title: "Disintegration Loop 1.1" },
+                    { artist: "Stars Of The Lid", title: "Requiem For Dying Mothers" },
+                    { artist: "Windy And Carl", title: "The Dream" }
+                ],
+                category: "ethereal"
+            },
+            {
+                id: "ID_88.303.J",
+                name: "RACING_MIND",
+                description: "Too many thoughts at once, nothing landing. For anxiety, worry, stress, fear, being scared, afraid, nervous, panicked, overwhelmed, overthinking, dread, restless chaos, a brain that will not quiet down.",
+                icon: "ph-fill ph-brain",
+                tracks: [
+                    { artist: "Aphex Twin", title: "Come To Daddy" },
+                    { artist: "Squarepusher", title: "Go! Spastic" },
+                    { artist: "Autechre", title: "Gantz Graf" },
+                    { artist: "Amon Tobin", title: "Verbal" }
+                ],
+                category: "energy"
+            },
+            {
+                id: "ID_33.550.K",
+                name: "SOFT_FOCUS",
+                description: "Warm light through a window, unhurried. For gentle happiness, contentment, hope, love, tenderness, romance, being cozy comfortable and pleased, small private moments of sweet optimism.",
+                icon: "ph-fill ph-shooting-star",
+                tracks: [
+                    { artist: "Chromatics", title: "Shadow" },
+                    { artist: "Desire", title: "Under Your Spell" },
+                    { artist: "Glass Candy", title: "Digital Versicolor" },
+                    { artist: "Zola Jesus", title: "Night" }
+                ],
+                category: "euphoria"
+            },
+            {
+                id: "ID_00.404.L",
+                name: "DEAD_AIR",
+                description: "The line went flat. For despair, hopelessness, grief, emptiness, being lost, broken, destroyed, shattered, devastated, crushed, defeated, exhausted, burnt out, the silence after everything falls apart.",
+                icon: "ph-fill ph-warning-octagon",
+                tracks: [
+                    { artist: "Actress", title: "R.I.P." },
+                    { artist: "Vatican Shadow", title: "Kneel Before Religious Force" },
+                    { artist: "Raime", title: "Murmur 4" },
+                    { artist: "Andy Stott", title: "Violence" }
+                ],
+                category: "isolation"
+            }
+        ];
+
+        // =============================================
+        // STATE
+        // =============================================
+        let currentRendered = [];     // moods currently rendered (generation order)
+        let displayedIds = new Set(); // track which mood IDs are in the grid
+
+        // =============================================
+        // TOAST
+        // =============================================
+        function showToast(message) {
+            var existing = document.getElementById('aura-toast');
+            if (existing) existing.remove();
+
+            var toast = document.createElement('div');
+            toast.id = 'aura-toast';
+            toast.className = 'toast font-body text-sm font-semibold py-3 px-5 fixed bottom-8 right-8 z-50';
+            toast.style.opacity = '0';
+            toast.style.transition = 'opacity 0.3s ease';
+            toast.textContent = message;
+            document.body.appendChild(toast);
+
+            requestAnimationFrame(function() {
+                toast.style.opacity = '1';
+            });
+
+            setTimeout(function() {
+                toast.style.opacity = '0';
+                setTimeout(function() {
+                    if (toast.parentNode) toast.remove();
+                }, 300);
+            }, 2500);
+        }
+
+        // =============================================
+        // CARD HTML BUILDER
+        // =============================================
+        function buildCardHTML(mood) {
+            // HTML-escape track text so quotes in titles don't break the
+            // data-* attributes used by the per-track play buttons.
+            function attr(s) {
+                return String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+            }
+
+            var trackItems = mood.tracks.map(function(t, idx) {
+                return '<li class="track-row flex items-center gap-3 border-b border-line pb-2 pt-1 px-1" data-track-idx="' + idx + '" data-artist="' + attr(t.artist) + '" data-title="' + attr(t.title) + '">' +
+                    '<button class="track-play-btn shrink-0" type="button" aria-label="Play preview">' +
+                        '<i class="ph-fill ph-play"></i>' +
+                    '</button>' +
+                    '<span class="track-artist text-inkSoft truncate flex-1">' + t.artist + '</span>' +
+                    '<span class="track-title text-ink font-semibold shrink-0 text-right">' + t.title + '</span>' +
+                '</li>';
+            }).join('');
+
+            return '<article class="wl-card p-6 flex flex-col gap-5" data-mood-id="' + mood.id + '" data-category="' + mood.category + '">' +
+                '<header class="flex justify-between items-start gap-4">' +
+                    '<div class="min-w-0">' +
+                        '<span class="inline-block bezel-label mb-2">' + mood.category.toUpperCase() + '</span>' +
+                        '<h3 class="font-display font-bold text-xl tracking-wide text-ink uppercase">' + mood.name.replace(/_/g, ' ') + '</h3>' +
+                    '</div>' +
+                    '<div class="w-10 h-10 shrink-0 border-2 border-signal flex items-center justify-center text-signal" style="background: #000000;">' +
+                        '<i class="' + mood.icon + ' text-lg"></i>' +
+                    '</div>' +
+                '</header>' +
+                '<p class="font-body text-sm text-inkSoft leading-relaxed">' + mood.description + '</p>' +
+                '<div class="hairline"></div>' +
+                '<ul class="font-body text-sm space-y-1 flex-1">' +
+                    trackItems +
+                '</ul>' +
+                '<footer class="pt-3 border-t-2 border-line">' +
+                    '<button class="share-signal-btn w-full py-2 flex items-center justify-center gap-2 font-body font-bold text-xs uppercase tracking-wider text-signal border-2 border-signal hover:bg-signal hover:text-night transition-colors">' +
+                        '<i class="ph-bold ph-copy"></i> Copy playlist' +
+                    '</button>' +
+                '</footer>' +
+            '</article>';
+        }
+
+        // =============================================
+        // SHARE SIGNAL
+        // =============================================
+        function wireShareButtons() {
+            document.querySelectorAll('.share-signal-btn').forEach(function(btn) {
+                btn.addEventListener('click', function() {
+                    var card = btn.closest('.wl-card');
+                    var moodId = card.getAttribute('data-mood-id');
+                    var mood = MOOD_DATA.find(function(m) { return m.id === moodId; });
+                    if (!mood) return;
+
+                    var trackLines = mood.tracks.map(function(t) {
+                        return '- ' + t.artist + ' - ' + t.title;
+                    }).join('\n');
+
+                    var text = mood.name + '\n' +
+                        mood.description + '\n\n' +
+                        trackLines + '\n\n' +
+                        'Generated by Wavelength';
+
+                    try {
+                        navigator.clipboard.writeText(text).then(function() {
+                            showToast('Copied to clipboard');
+                        }).catch(function() {
+                            fallbackCopy(text);
+                        });
+                    } catch (e) {
+                        fallbackCopy(text);
+                    }
+                });
+            });
+        }
+
+        function fallbackCopy(text) {
+            var textarea = document.createElement('textarea');
+            textarea.value = text;
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand('copy');
+                showToast('Copied to clipboard');
+            } catch (e) {
+                showToast('Copy failed');
+            }
+            document.body.removeChild(textarea);
+        }
+
+        // =============================================
+        // PREVIEW PLAYBACK
+        // =============================================
+        // Uses the free iTunes Search API to find a 30-second preview MP3 for
+        // each track, plays 5s of each back-to-back, and pipes the audio
+        // through a Web Audio AnalyserNode so the spectrum analyzer can react
+        // to the real frequencies. Only one preview plays at a time.
+
+        function ensurePreviewAudio() {
+            if (PREVIEW.audio) return;
+            // Primary playback element. NO crossOrigin attribute -- this lets
+            // it play any cross-origin URL regardless of whether the server
+            // sends CORS headers. The user always hears this element.
+            PREVIEW.audio = new Audio();
+            PREVIEW.audio.preload = 'auto';
+        }
+
+        // Sets up the second audio element + Web Audio chain. Called lazily
+        // on the first preview button click so the user gesture authorises
+        // the AudioContext (autoplay policy).
+        function ensureAudioAnalysis() {
+            if (PREVIEW.audioCtx) return;
+            var AC = window.AudioContext || window.webkitAudioContext;
+            if (!AC) return;
+            try {
+                PREVIEW.audioCtx = new AC();
+                PREVIEW.analyser = PREVIEW.audioCtx.createAnalyser();
+                PREVIEW.analyser.fftSize = 256;
+                PREVIEW.analyser.smoothingTimeConstant = 0.78;
+                PREVIEW.freqData = new Uint8Array(PREVIEW.analyser.frequencyBinCount);
+
+                // Secondary analysis element. WITH crossOrigin so its data
+                // can be read by Web Audio. Will fail to load tracks whose
+                // server doesn't send CORS headers -- that's fine, the
+                // primary element still plays them.
+                PREVIEW.audioAnalysis = new Audio();
+                PREVIEW.audioAnalysis.crossOrigin = 'anonymous';
+                PREVIEW.audioAnalysis.preload = 'auto';
+
+                // Build the analysis graph:
+                //   source -> analyser -> silentGain (0) -> destination
+                // The gain-zero ensures the source actually feeds the
+                // analyser (Web Audio only processes nodes that have a
+                // path to the destination), but produces no audible output
+                // -- the primary audio element is what the user hears.
+                var source = PREVIEW.audioCtx.createMediaElementSource(PREVIEW.audioAnalysis);
+                var silentGain = PREVIEW.audioCtx.createGain();
+                silentGain.gain.value = 0;
+                source.connect(PREVIEW.analyser);
+                PREVIEW.analyser.connect(silentGain);
+                silentGain.connect(PREVIEW.audioCtx.destination);
+            } catch (e) {
+                // If anything in the Web Audio setup fails, leave it null.
+                // Spectrum analyzer falls back to its rhythmic fake pattern.
+                PREVIEW.audioCtx = null;
+                PREVIEW.analyser = null;
+                PREVIEW.freqData = null;
+                PREVIEW.audioAnalysis = null;
+            }
+        }
+
+        // ---- iTunes preview lookup -------------------------------------
+        // The previous version did one search with limit=1 and took whatever
+        // came back. That fails often: the first result might be the wrong
+        // song, a cover, or have no previewUrl attached. The new version:
+        //   1. Pulls multiple candidates (limit=15)
+        //   2. Scores each by how well artistName / trackName match
+        //   3. Falls back to looser queries (title only, then artist only)
+        //   4. Skips any candidate without a previewUrl
+
+        function searchItunes(query, limit) {
+            var url = 'https://itunes.apple.com/search?term=' + encodeURIComponent(query) +
+                      '&entity=song&limit=' + limit;
+            return fetch(url)
+                .then(function(r) { return r.ok ? r.json() : null; })
+                .then(function(data) { return (data && data.results) || []; })
+                .catch(function() { return []; });
+        }
+
+        function pickBestMatch(results, artist, title) {
+            if (!results || results.length === 0) return null;
+
+            // Only candidates that actually have a playable preview
+            var withPreview = results.filter(function(r) { return !!r.previewUrl; });
+            if (withPreview.length === 0) return null;
+
+            var artistLower = artist.toLowerCase();
+            var titleLower  = title.toLowerCase();
+
+            function scoreOne(r) {
+                var rArtist = (r.artistName || '').toLowerCase();
+                var rTitle  = (r.trackName  || '').toLowerCase();
+                var s = 0;
+                // Artist scoring
+                if (rArtist === artistLower) s += 10;
+                else if (rArtist.indexOf(artistLower) !== -1 || artistLower.indexOf(rArtist) !== -1) s += 5;
+                // Title scoring
+                if (rTitle === titleLower) s += 10;
+                else if (rTitle.indexOf(titleLower) !== -1 || titleLower.indexOf(rTitle) !== -1) s += 5;
+                return s;
+            }
+
+            withPreview.sort(function(a, b) { return scoreOne(b) - scoreOne(a); });
+            // Require at least SOME overlap (>= 5) so we don't return wildly
+            // unrelated tracks. If the best score is 0, the search whiffed.
+            return scoreOne(withPreview[0]) >= 5 ? withPreview[0].previewUrl : null;
+        }
+
+        function lookupPreviewUrl(artist, title) {
+            var key = (artist + '|' + title).toLowerCase();
+            if (PREVIEW.cache[key] !== undefined) {
+                return Promise.resolve(PREVIEW.cache[key]);
+            }
+
+            // Strategy 1: artist + title (most specific)
+            return searchItunes(artist + ' ' + title, 15).then(function(r1) {
+                var url = pickBestMatch(r1, artist, title);
+                if (url) return url;
+
+                // Strategy 2: title only -- catches cases where iTunes lists
+                // the artist under a slightly different name
+                return searchItunes(title, 25).then(function(r2) {
+                    var url2 = pickBestMatch(r2, artist, title);
+                    if (url2) return url2;
+
+                    // Strategy 3: artist only -- broad sweep through their
+                    // catalog, then score against the target title
+                    return searchItunes(artist, 50).then(function(r3) {
+                        return pickBestMatch(r3, artist, title);
+                    });
+                });
+            }).then(function(url) {
+                PREVIEW.cache[key] = url || null;
+                return url || null;
+            }).catch(function() {
+                PREVIEW.cache[key] = null;
+                return null;
+            });
+        }
+
+        // Update a single track button's visual state.
+        // state: 'idle' | 'loading' | 'playing'
+        function setTrackBtnState(btn, state) {
+            if (!btn) return;
+            var icon = btn.querySelector('i');
+            if (!icon) return;
+            btn.classList.remove('btn-playing', 'btn-loading');
+            icon.style.animation = '';
+            if (state === 'playing') {
+                icon.className = 'ph-fill ph-pause';
+                btn.classList.add('btn-playing');
+            } else if (state === 'loading') {
+                icon.className = 'ph ph-circle-notch';
+                icon.style.animation = 'spin 0.8s linear infinite';
+                btn.classList.add('btn-loading');
+            } else {
+                icon.className = 'ph-fill ph-play';
+            }
+        }
+
+        // Stop whatever is playing right now. Resets the active button + row,
+        // and pauses both the primary and analysis audio elements.
+        function stopPreview() {
+            if (PREVIEW.timer) {
+                clearTimeout(PREVIEW.timer);
+                PREVIEW.timer = null;
+            }
+            if (PREVIEW.audio) {
+                try { PREVIEW.audio.pause(); } catch (e) {}
+            }
+            if (PREVIEW.audioAnalysis) {
+                try { PREVIEW.audioAnalysis.pause(); } catch (e) {}
+            }
+            PREVIEW.playing = false;
+            if (PREVIEW.activeBtn) {
+                setTrackBtnState(PREVIEW.activeBtn, 'idle');
+                PREVIEW.activeBtn = null;
+            }
+            if (PREVIEW.activeRow) {
+                PREVIEW.activeRow.classList.remove('track-playing');
+                PREVIEW.activeRow = null;
+            }
+        }
+
+        // Click handler for a per-track play button. Three cases:
+        //   1. Click the currently-playing button -> stop
+        //   2. Click a different button -> stop current, start new
+        //   3. Nothing playing -> start new
+        function startPreviewForTrack(btn, row, artist, title) {
+            // Same button while playing -> stop
+            if (PREVIEW.activeBtn === btn && PREVIEW.playing) {
+                stopPreview();
+                return;
+            }
+
+            // Otherwise stop whatever's running and queue this one up
+            stopPreview();
+            ensurePreviewAudio();
+            // Lazy Web Audio setup -- this call is inside the user gesture,
+            // so the AudioContext is allowed to start.
+            ensureAudioAnalysis();
+            if (PREVIEW.audioCtx && PREVIEW.audioCtx.state === 'suspended') {
+                PREVIEW.audioCtx.resume();
+            }
+
+            // Capture which button this lookup belongs to. If the user clicks
+            // a different button while the iTunes lookup is in flight, the
+            // result for THIS request must be discarded.
+            PREVIEW.activeBtn = btn;
+            PREVIEW.activeRow = row;
+            setTrackBtnState(btn, 'loading');
+
+            lookupPreviewUrl(artist, title).then(function(url) {
+                // User moved on while we were waiting -- bail out
+                if (PREVIEW.activeBtn !== btn) return;
+
+                if (!url) {
+                    setTrackBtnState(btn, 'idle');
+                    PREVIEW.activeBtn = null;
+                    PREVIEW.activeRow = null;
+                    showToast('No preview available for this track.');
+                    return;
+                }
+
+                // Primary playback: never fails for CORS reasons. The user
+                // always hears this one.
+                try { PREVIEW.audio.pause(); } catch (e) {}
+                PREVIEW.audio.src = url;
+                var p = PREVIEW.audio.play();
+                if (p && p.catch) p.catch(function() { /* swallow */ });
+
+                // Analysis playback: only succeeds for CORS-clean URLs. When
+                // it does, the spectrum analyzer reads real frequency data.
+                // When it fails, the analyser stays at zero and the spectrum
+                // analyzer falls back to its rhythmic idle pattern. Either
+                // way the primary audio above plays normally.
+                if (PREVIEW.audioAnalysis) {
+                    try { PREVIEW.audioAnalysis.pause(); } catch (e) {}
+                    PREVIEW.audioAnalysis.src = url;
+                    var p2 = PREVIEW.audioAnalysis.play();
+                    if (p2 && p2.catch) p2.catch(function() { /* swallow */ });
+                }
+
+                PREVIEW.playing = true;
+                setTrackBtnState(btn, 'playing');
+                row.classList.add('track-playing');
+
+                // Auto-stop after 5 seconds
+                PREVIEW.timer = setTimeout(function() {
+                    stopPreview();
+                }, PREVIEW.SNIPPET_MS);
+            });
+        }
+
+        function wireTrackPreviewButtons() {
+            document.querySelectorAll('.track-play-btn').forEach(function(btn) {
+                btn.addEventListener('click', function() {
+                    var row = btn.closest('.track-row');
+                    if (!row) return;
+                    var artist = row.getAttribute('data-artist');
+                    var title  = row.getAttribute('data-title');
+                    startPreviewForTrack(btn, row, artist, title);
+                });
+            });
+        }
+
+        // =============================================
+        // RENDER CARDS
+        // =============================================
+        function renderCards(moodsArray) {
+            var grid = document.getElementById('aura-grid');
+            grid.innerHTML = '';
+            currentRendered = moodsArray.slice();
+            displayedIds = new Set(moodsArray.map(function(m) { return m.id; }));
+
+            moodsArray.forEach(function(mood) {
+                grid.insertAdjacentHTML('beforeend', buildCardHTML(mood));
+            });
+
+            wireShareButtons();
+            wireTrackPreviewButtons();
+            updateLoadMoreVisibility();
+
+            // Reset filter and sort to defaults
+            document.getElementById('mood-filter').value = 'all';
+            document.getElementById('sort-select').value = 'newest';
+
+            // GSAP stagger animation on new cards. We only animate Y (slide up),
+            // never opacity, so cards stay fully visible even if the tween is
+            // interrupted. clearProps ensures no inline styles linger afterwards.
+            gsap.from("#aura-grid .wl-card", {
+                y: 40,
+                duration: 0.7,
+                stagger: 0.12,
+                ease: "power3.out",
+                clearProps: "all"
+            });
+        }
+
+        // =============================================
+        // SEARCH / MATCH
+        // =============================================
+        function shuffle(arr) {
+            var a = arr.slice();
+            for (var i = a.length - 1; i > 0; i--) {
+                var j = Math.floor(Math.random() * (i + 1));
+                var tmp = a[i]; a[i] = a[j]; a[j] = tmp;
+            }
+            return a;
+        }
+
+        // Skip common filler words that add noise to search
+        var STOP_WORDS = new Set([
+            "i", "me", "my", "am", "is", "are", "was", "a", "an", "the",
+            "and", "or", "but", "in", "on", "at", "to", "for", "of", "so",
+            "it", "its", "be", "do", "have", "has", "had", "this", "that",
+            "just", "really", "very", "feel", "feeling", "like", "right",
+            "now", "today", "tonight", "kinda", "kind", "some", "bit",
+            "been", "being", "got", "get", "im", "ive", "dont", "not",
+            "out", "up", "all", "too", "way", "bit", "much", "more", "one",
+            "when", "then", "than", "with", "from", "into", "about"
+        ]);
+
+        // Tokenize text into meaningful content words. Drops punctuation,
+        // stop words, and single-character tokens.
+        function tokenize(text) {
+            return text
+                .toLowerCase()
+                .replace(/[^a-z\s]/g, ' ')
+                .split(/\s+/)
+                .filter(function(w) {
+                    return w.length > 1 && !STOP_WORDS.has(w);
+                });
+        }
+
+        // Score how well the user's input + dictionary definition overlaps with
+        // a playlist's own natural-language description (+ name + category).
+        // Pure word-overlap scoring -- no curated keyword library. Every playlist
+        // is matched the same way as every other, using its description alone.
+        //
+        // The first argument is the FULL expanded query (input + definitions).
+        // The second argument is ONLY the user's original input words -- they
+        // get a weight boost so the literal typed word outweighs words that
+        // came from dictionary expansion alone.
+        function searchMoods(query, primaryWords) {
+            var queryWords = tokenize(query);
+            if (queryWords.length === 0) return [];
+
+            var primarySet = new Set(primaryWords || []);
+
+            var scored = MOOD_DATA.map(function(mood) {
+                var haystack = tokenize(mood.description + ' ' + mood.name.replace(/_/g, ' ') + ' ' + mood.category);
+                var haystackSet = new Set(haystack);
+                var score = 0;
+
+                queryWords.forEach(function(q) {
+                    var isPrimary = primarySet.has(q);
+                    var multiplier = isPrimary ? 2 : 1;
+
+                    // Exact word match is the strongest signal.
+                    if (haystackSet.has(q)) {
+                        score += 4 * multiplier;
+                        return;
+                    }
+                    // Shared word root: one word contains the other (e.g. "happy"
+                    // inside "happiness", "anger" inside "angry"). Require length
+                    // 4+ on both sides to avoid noise from short fragments.
+                    if (q.length >= 4) {
+                        for (var i = 0; i < haystack.length; i++) {
+                            var h = haystack[i];
+                            if (h.length >= 4 && (h.indexOf(q) !== -1 || q.indexOf(h) !== -1)) {
+                                score += 2 * multiplier;
+                                return;
+                            }
+                        }
+                    }
+                });
+
+                return { mood: mood, score: score };
+            });
+
+            scored.sort(function(a, b) { return b.score - a.score; });
+
+            // Drop anything that didn't match at all.
+            var matched = scored.filter(function(s) { return s.score > 0; });
+            if (matched.length === 0) return [];
+
+            // Keep matches that are at least half as strong as the top match.
+            var topScore = matched[0].score;
+            var threshold = Math.max(1, topScore * 0.5);
+            var strong = matched.filter(function(m) { return m.score >= threshold; });
+
+            // Lock in the winning category and front-load same-category matches.
+            var bestCategory = strong[0].mood.category;
+            var sameCat = strong.filter(function(m) { return m.mood.category === bestCategory; });
+            var otherCat = strong.filter(function(m) { return m.mood.category !== bestCategory; });
+            var result = sameCat.concat(otherCat).map(function(m) { return m.mood; });
+
+            // If fewer than 3 cards, top up with other moods from the SAME winning
+            // category only. Never pad with unrelated random moods.
+            if (result.length < 3) {
+                var fill = MOOD_DATA.filter(function(m) {
+                    return m.category === bestCategory && result.indexOf(m) === -1;
+                });
+                while (result.length < 3 && fill.length > 0) {
+                    result.push(fill.shift());
+                }
+            }
+
+            return result.slice(0, 4);
+        }
+
+        // =============================================
+        // DICTIONARY LOOKUP
+        // =============================================
+        // Calls the free public dictionary API to verify a word exists and to
+        // pull definition text. Returns one of:
+        //   { status: 'valid',   definitions: [...] }  -- real word, defs found
+        //   { status: 'invalid' }                       -- word not in dictionary
+        //   { status: 'error',   definitions: [] }      -- network/parse failure
+        // Formal dictionary lookup: dictionaryapi.dev. Good for standard words
+        // like "happy", "sorrow", "euphoric". Returns 404 on slang.
+        function fetchFormalDefinitions(word) {
+            return fetch('https://api.dictionaryapi.dev/api/v2/entries/en/' + encodeURIComponent(word))
+                .then(function(res) {
+                    if (res.status === 404) return { status: 'invalid' };
+                    if (!res.ok) return { status: 'error', definitions: [] };
+                    return res.json().then(function(data) {
+                        if (!Array.isArray(data) || data.length === 0) {
+                            return { status: 'invalid' };
+                        }
+                        var defs = [];
+                        data.forEach(function(entry) {
+                            (entry.meanings || []).forEach(function(meaning) {
+                                (meaning.definitions || []).forEach(function(d) {
+                                    if (d.definition) defs.push(d.definition);
+                                });
+                            });
+                        });
+                        return { status: 'valid', definitions: defs, source: 'dictionary' };
+                    });
+                })
+                .catch(function() {
+                    return { status: 'error', definitions: [] };
+                });
+        }
+
+        // Slang / informal lookup: Urban Dictionary. Used as a fallback when
+        // the formal dictionary comes up empty, so words like "bleh", "meh",
+        // "agh", "feck" still produce a valid meaning.
+        function fetchSlangDefinitions(word) {
+            return fetch('https://api.urbandictionary.com/v0/define?term=' + encodeURIComponent(word))
+                .then(function(res) {
+                    if (!res.ok) return null;
+                    return res.json();
+                })
+                .then(function(data) {
+                    if (!data || !Array.isArray(data.list) || data.list.length === 0) return null;
+                    // Take the top few upvoted definitions and clean them:
+                    // Urban Dict wraps internal links in [brackets] which we
+                    // strip, and we collapse any whitespace runs.
+                    var defs = data.list.slice(0, 3).map(function(entry) {
+                        return (entry.definition || '')
+                            .replace(/[\[\]]/g, '')
+                            .replace(/\s+/g, ' ')
+                            .trim();
+                    }).filter(function(d) { return d.length > 0; });
+                    return defs.length > 0 ? defs : null;
+                })
+                .catch(function() { return null; });
+        }
+
+        // Public lookup: try the formal dictionary first, then fall back to
+        // the slang source on 404. Only returns 'invalid' if BOTH sources
+        // come up empty (real gibberish).
+        function fetchWordDefinitions(word) {
+            return fetchFormalDefinitions(word).then(function(formal) {
+                if (formal.status === 'valid' || formal.status === 'error') {
+                    return formal;
+                }
+                // formal.status === 'invalid' -- try the slang source
+                return fetchSlangDefinitions(word).then(function(slangDefs) {
+                    if (slangDefs) {
+                        return { status: 'valid', definitions: slangDefs, source: 'slang' };
+                    }
+                    return { status: 'invalid' };
+                });
+            });
+        }
+
+        // =============================================
+        // FORM SUBMIT
+        // =============================================
+        var form = document.getElementById('aura-form');
+        var input = document.getElementById('mood-input');
+        var submitBtn = document.getElementById('submit-btn');
+        var submitBtnText = document.getElementById('submit-btn-text');
+
+        function setLoading(on) {
+            input.disabled = on;
+            submitBtn.disabled = on;
+            submitBtnText.textContent = on ? 'LOOKING UP...' : 'INITIALIZE';
+        }
+
+        form.addEventListener('submit', function(e) {
+            e.preventDefault();
+            var val = input.value.trim();
+            if (val.length === 0) return;
+
+            // Tokenize and find meaningful words to validate.
+            // Strip punctuation/digits so "happy!" becomes "happy", not "happy!".
+            var tokens = val.toLowerCase()
+                .replace(/[^a-z\s]/g, ' ')
+                .split(/\s+/)
+                .filter(function(w) {
+                    return w.length > 1 && !STOP_WORDS.has(w);
+                });
+
+            if (tokens.length === 0) {
+                showToast('Please enter at least one descriptive word.');
+                return;
+            }
+
+            // Stop any preview that's currently playing before the new search
+            // replaces the cards.
+            if (typeof stopPreview === 'function') stopPreview();
+
+            setLoading(true);
+
+            // Validate every meaningful token against the dictionary in parallel.
+            Promise.all(tokens.map(fetchWordDefinitions)).then(function(lookups) {
+                var allInvalid = lookups.every(function(l) { return l.status === 'invalid'; });
+
+                if (allInvalid) {
+                    showToast("We couldn't recognize that. Try a real word, like 'happy' or 'lonely'.");
+                    setLoading(false);
+                    return;
+                }
+
+                // Build an expanded query: original input + every validated word
+                // + all definition text. The richer corpus gives the scorer many
+                // more chances to identify the underlying mood.
+                var expandedParts = [val];
+                var validWordDefs = [];
+                tokens.forEach(function(token, i) {
+                    var lookup = lookups[i];
+                    if (lookup.status === 'valid') {
+                        expandedParts.push(token);
+                        lookup.definitions.forEach(function(d) { expandedParts.push(d); });
+                        validWordDefs.push({ word: token, definition: lookup.definitions[0] || '' });
+                    } else if (lookup.status === 'error') {
+                        // Network failure: still use the raw word, just no defs.
+                        expandedParts.push(token);
+                    }
+                });
+
+                var results = searchMoods(expandedParts.join(' '), tokens);
+
+                if (results.length === 0) {
+                    showToast("We couldn't find a playlist that matches that word. Try another one.");
+                    setLoading(false);
+                    return;
+                }
+
+                // Populate the definition panel with what the user typed and the
+                // meaning(s) that drove the match, then reveal it.
+                showDefinitionPanel(val, validWordDefs);
+
+                renderCards(results);
+                setLoading(false);
+
+                var grid = document.querySelector('#aura-grid');
+                if (grid) grid.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            });
+        });
+
+        // Trim long definitions at a sentence boundary so slang entries from
+        // Urban Dictionary don't flood the panel.
+        function truncateDefinition(text) {
+            if (!text) return '';
+            text = text.trim();
+            if (text.length <= 240) return text;
+            var cut = text.substring(0, 240);
+            var lastPeriod = cut.lastIndexOf('. ');
+            if (lastPeriod > 120) {
+                return cut.substring(0, lastPeriod + 1);
+            }
+            var lastSpace = cut.lastIndexOf(' ');
+            return cut.substring(0, lastSpace > 0 ? lastSpace : 240) + '...';
+        }
+
+        function showDefinitionPanel(originalInput, wordDefs) {
+            var panel = document.getElementById('definition-panel');
+            var wordEl = document.getElementById('def-word');
+            var textEl = document.getElementById('def-text');
+
+            wordEl.textContent = originalInput;
+            textEl.innerHTML = '';
+
+            if (wordDefs.length === 0) {
+                textEl.textContent = 'No definition available.';
+            } else if (wordDefs.length === 1) {
+                textEl.textContent = truncateDefinition(wordDefs[0].definition) || 'No definition available.';
+            } else {
+                // Multi-word input: show each word's first definition on its own line.
+                wordDefs.forEach(function(wd) {
+                    var line = document.createElement('p');
+                    var strong = document.createElement('span');
+                    strong.className = 'text-white font-semibold';
+                    strong.textContent = wd.word + ': ';
+                    line.appendChild(strong);
+                    line.appendChild(document.createTextNode(truncateDefinition(wd.definition) || 'no definition'));
+                    textEl.appendChild(line);
+                });
+            }
+
+            panel.classList.remove('hidden');
+        }
+
+        // =============================================
+        // MOOD FILTER
+        // =============================================
+        document.getElementById('mood-filter').addEventListener('change', function() {
+            var val = this.value;
+            var cards = document.querySelectorAll('#aura-grid .wl-card');
+            cards.forEach(function(card) {
+                if (val === 'all' || card.getAttribute('data-category') === val) {
+                    card.style.display = '';
+                } else {
+                    card.style.display = 'none';
+                }
+            });
+        });
+
+        // =============================================
+        // SORT
+        // =============================================
+        document.getElementById('sort-select').addEventListener('change', function() {
+            var grid = document.getElementById('aura-grid');
+            var cards = Array.from(grid.querySelectorAll('.wl-card'));
+
+            if (this.value === 'resonance') {
+                cards.sort(function(a, b) {
+                    var nameA = a.querySelector('h3').textContent;
+                    var nameB = b.querySelector('h3').textContent;
+                    return nameA.localeCompare(nameB);
+                });
+            } else {
+                // newest = generation order from currentRendered
+                cards.sort(function(a, b) {
+                    var idA = a.getAttribute('data-mood-id');
+                    var idB = b.getAttribute('data-mood-id');
+                    var indexA = currentRendered.findIndex(function(m) { return m.id === idA; });
+                    var indexB = currentRendered.findIndex(function(m) { return m.id === idB; });
+                    return indexA - indexB;
+                });
+            }
+
+            cards.forEach(function(card) {
+                grid.appendChild(card);
+            });
+        });
+
+        // =============================================
+        // LOAD MORE
+        // =============================================
+        function updateLoadMoreVisibility() {
+            var btn = document.getElementById('load-more-wrap');
+            var remaining = MOOD_DATA.filter(function(m) { return !displayedIds.has(m.id); });
+            btn.style.display = remaining.length === 0 ? 'none' : '';
+        }
+
+        document.getElementById('load-more-btn').addEventListener('click', function() {
+            var remaining = shuffle(MOOD_DATA.filter(function(m) { return !displayedIds.has(m.id); }));
+            var toAdd = remaining.slice(0, 4);
+            if (toAdd.length === 0) return;
+
+            var grid = document.getElementById('aura-grid');
+            var newCards = [];
+
+            toAdd.forEach(function(mood) {
+                currentRendered.push(mood);
+                displayedIds.add(mood.id);
+                grid.insertAdjacentHTML('beforeend', buildCardHTML(mood));
+                newCards.push(grid.lastElementChild);
+            });
+
+            wireShareButtons();
+            wireTrackPreviewButtons();
+            updateLoadMoreVisibility();
+
+            // Apply current filter
+            var filterVal = document.getElementById('mood-filter').value;
+            if (filterVal !== 'all') {
+                newCards.forEach(function(card) {
+                    if (card.getAttribute('data-category') !== filterVal) {
+                        card.style.display = 'none';
+                    }
+                });
+            }
+
+            // Animate only the new cards (y-slide only, cards stay visible)
+            gsap.from(newCards, {
+                y: 40,
+                duration: 0.7,
+                stagger: 0.12,
+                ease: "power3.out",
+                clearProps: "all"
+            });
+        });
+
+        // =============================================
+        // INITIAL RENDER
+        // =============================================
+        renderCards(MOOD_DATA.slice(0, 4));
+    </script>
+</body>
+</html>
